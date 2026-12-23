@@ -228,8 +228,7 @@
     <img id="saveImg" alt="社畜みくじ結果カード">
     <p>結果カードができました🐾</p>
     <div class="hint">画像を長押しすると保存できます</div>
-    <button class="primary" id="nativeShareBtn">画像をシェア</button>
-    <button id="copyLinkBtn">結果リンクをコピー</button>
+    <button class="primary" id="nativeShareBtn">シェアする</button>
     <button id="closeSaveBtn">閉じる</button>
   </div>
 </div>
@@ -520,26 +519,13 @@ $("closeSaveBtn").addEventListener("click", ()=> $("saveOverlay").classList.remo
 $("saveOverlay").addEventListener("click", e=>{ if(e.target.id==="saveOverlay") e.target.classList.remove("show"); });
 $("nativeShareBtn").addEventListener("click", async ()=>{
   const f = window._shareFile;
-  /* file only: WeChat and some apps silently drop shares that mix file + text */
   if(f && navigator.canShare && navigator.canShare({files:[f]})){
-    try{ await navigator.share({files:[f]}); }catch(e){}
+    try{ await navigator.share({files:[f], text: shareText()}); }catch(e){}
   } else if(navigator.share){
     try{ await navigator.share({text: shareText(), url: resultUrl()}); }catch(e){}
   } else {
     const a=document.createElement("a"); a.download="shachiku-mikuji.png"; a.href=$("saveImg").src; a.click();
   }
-});
-$("copyLinkBtn").addEventListener("click", async ()=>{
-  const btn = $("copyLinkBtn");
-  try{
-    await navigator.clipboard.writeText(shareText());
-    btn.textContent = "コピーしました✓";
-  }catch(e){
-    const ta=document.createElement("textarea"); ta.value=shareText(); document.body.appendChild(ta);
-    ta.select(); document.execCommand("copy"); ta.remove();
-    btn.textContent = "コピーしました✓";
-  }
-  setTimeout(()=> btn.textContent = "結果リンクをコピー", 2000);
 });
 
 /* ===== shareable result link: encode the whole result in the URL ===== */
