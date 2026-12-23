@@ -263,7 +263,7 @@ const DAILY_LINES = [
   "今日も一日、ご安全に。"
 ];
 function dateSeed(){ const d=new Date(); return d.getFullYear()*372 + (d.getMonth()+1)*31 + d.getDate(); }
-$("dailyLine").textContent = "「" + DATA.oracles[dateSeed() % DATA.oracles.length] + "」";
+$("dailyLine").textContent = "「" + pick(DATA.oracles) + "」";
 
 /* ===== meme titles per fortune ===== */
 const MEME_TITLES = {
