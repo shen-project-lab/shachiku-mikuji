@@ -142,6 +142,15 @@
   .brand-footer .en{letter-spacing:.35em; font-size:11px; color:var(--brown-soft); font-weight:700;}
   .brand-footer .wish{color:var(--brown-soft); font-weight:700;}
   .lucky-icon{font-size:30px; display:block; margin-bottom:4px;}
+
+  .save-overlay{position:fixed; inset:0; background:rgba(92,64,51,.55); display:none; align-items:center; justify-content:center; z-index:60; padding:20px;}
+  .save-overlay.show{display:flex;}
+  .save-card{background:#FFFCF6; border-radius:24px; padding:18px; max-width:420px; width:100%; text-align:center; max-height:92vh; overflow:auto;}
+  .save-card img{width:100%; border-radius:16px; -webkit-touch-callout:default;}
+  .save-card p{font-weight:900; margin:12px 0 4px;}
+  .save-card .hint{font-size:13px; color:var(--brown-soft); font-weight:700;}
+  .save-card button{font-family:inherit; font-weight:900; font-size:15px; padding:12px 20px; border-radius:999px; border:2px solid #F3C6C6; background:#fff; color:var(--brown); cursor:pointer; margin:10px 4px 2px;}
+  .save-card button.primary{background:var(--coral,#E05240); border-color:var(--coral,#E05240); color:#fff;}
 </style>
 </head>
 <body>
@@ -210,6 +219,15 @@
   </section>
 </div>
 
+<div class="save-overlay" id="saveOverlay">
+  <div class="save-card">
+    <img id="saveImg" alt="社畜みくじ結果カード">
+    <p>結果カードができました🐾</p>
+    <div class="hint">画像を長押しすると保存できます</div>
+    <button class="primary" id="nativeShareBtn">シェアする</button>
+    <button id="closeSaveBtn">閉じる</button>
+  </div>
+</div>
 <div class="overlay" id="overlay">
   <svg class="mikuji-tube" viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="おみくじ筒">
     <g class="slip-pop">
@@ -463,13 +481,29 @@ $("saveImgBtn").addEventListener("click", ()=>{
   const img = new Image();
   img.onload = ()=>{
     ctx.drawImage(img, 330, 905, 240, 150);
-    const a = document.createElement("a");
-    a.download = "shachiku-mikuji.png"; a.href = c.toDataURL("image/png"); a.click();
+    const url = c.toDataURL("image/png");
+    $("saveImg").src = url;
+    $("saveOverlay").classList.add("show");
+    c.toBlob(async blob=>{
+      window._shareFile = blob ? new File([blob], "shachiku-mikuji.png", {type:"image/png"}) : null;
+    }, "image/png");
   };
   img.src = $("catImg").src;
 });
 
 
+$("closeSaveBtn").addEventListener("click", ()=> $("saveOverlay").classList.remove("show"));
+$("saveOverlay").addEventListener("click", e=>{ if(e.target.id==="saveOverlay") e.target.classList.remove("show"); });
+$("nativeShareBtn").addEventListener("click", async ()=>{
+  const f = window._shareFile;
+  if(f && navigator.canShare && navigator.canShare({files:[f]})){
+    try{ await navigator.share({files:[f], text: shareText()}); }catch(e){}
+  } else if(navigator.share){
+    try{ await navigator.share({text: shareText(), url: pageUrl()}); }catch(e){}
+  } else {
+    const a=document.createElement("a"); a.download="shachiku-mikuji.png"; a.href=$("saveImg").src; a.click();
+  }
+});
 function pageUrl(){
   return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : "";
 }
