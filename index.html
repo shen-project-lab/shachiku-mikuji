@@ -228,7 +228,7 @@
     <img id="saveImg" alt="社畜みくじ結果カード">
     <p>結果カードができました🐾</p>
     <div class="hint">画像を長押しすると保存できます</div>
-    <button class="primary" id="nativeShareBtn">シェアする</button>
+    <button class="primary" id="longPressBtn">長押しで保存</button>
     <button id="closeSaveBtn">閉じる</button>
   </div>
 </div>
@@ -517,15 +517,13 @@ $("saveImgBtn").addEventListener("click", ()=>{
 
 $("closeSaveBtn").addEventListener("click", ()=> $("saveOverlay").classList.remove("show"));
 $("saveOverlay").addEventListener("click", e=>{ if(e.target.id==="saveOverlay") e.target.classList.remove("show"); });
-$("nativeShareBtn").addEventListener("click", async ()=>{
-  const f = window._shareFile;
-  if(f && navigator.canShare && navigator.canShare({files:[f]})){
-    try{ await navigator.share({files:[f], text: shareText()}); }catch(e){}
-  } else if(navigator.share){
-    try{ await navigator.share({text: shareText(), url: resultUrl()}); }catch(e){}
-  } else {
-    const a=document.createElement("a"); a.download="shachiku-mikuji.png"; a.href=$("saveImg").src; a.click();
-  }
+$("longPressBtn").addEventListener("click", ()=>{
+  const img = $("saveImg"), btn = $("longPressBtn");
+  img.style.transition = "transform .18s ease";
+  img.style.transform = "scale(1.03)";
+  btn.textContent = "画像を長押ししてね🐾";
+  setTimeout(()=>{ img.style.transform = "scale(1)"; }, 220);
+  setTimeout(()=>{ btn.textContent = "長押しで保存"; }, 2200);
 });
 
 /* ===== shareable result link: encode the whole result in the URL ===== */
