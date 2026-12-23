@@ -449,15 +449,15 @@ $("shareBtn").addEventListener("click", ()=>{ $("shareMenu").classList.toggle("s
 $("saveImgBtn").addEventListener("click", ()=>{
   if(!lastResult) return;
   const r = lastResult;
-  const c = document.createElement("canvas"); c.width = 900; c.height = 1200;
+  const c = document.createElement("canvas"); c.width = 900; c.height = 1380;
   const ctx = c.getContext("2d");
-  ctx.fillStyle = "#FFF8EE"; ctx.fillRect(0,0,900,1200);
-  ctx.strokeStyle = "#F3C6C6"; ctx.lineWidth = 10; ctx.strokeRect(24,24,852,1152);
+  ctx.fillStyle = "#FFF8EE"; ctx.fillRect(0,0,900,1380);
+  ctx.strokeStyle = "#F3C6C6"; ctx.lineWidth = 10; ctx.strokeRect(24,24,852,1332);
   ctx.textAlign = "center"; ctx.fillStyle = "#5C4033";
   ctx.font = "900 54px sans-serif"; ctx.fillText("社畜みくじ", 450, 110);
   ctx.font = "700 26px sans-serif"; ctx.fillStyle = "#8A6A5B";
   ctx.fillText("第" + r.no + "番", 450, 158);
-  ctx.font = "900 150px sans-serif"; ctx.fillStyle = "#E05240";
+  ctx.font = "900 " + (r.fortune.name.length>=5?118:150) + "px sans-serif"; ctx.fillStyle = "#E05240";
   ctx.fillText(r.fortune.name, 450, 320);
   ctx.font = "900 40px sans-serif"; ctx.fillStyle = "#5C4033";
   ctx.fillText(MEME_TITLES[r.fortune.id] || r.fortune.title, 450, 392);
@@ -473,14 +473,15 @@ $("saveImgBtn").addEventListener("click", ()=>{
   ctx.font = "900 34px sans-serif"; ctx.fillStyle = "#E05240";
   ctx.fillText("今日の専属神託", 450, 800);
   ctx.fillStyle = "#5C4033"; ctx.font = "700 36px sans-serif";
-  wrapText(ctx, "「" + r.oracle + "」", 450, 862, 680, 52);
+  const oracleEndY = wrapText(ctx, "「" + r.oracle + "」", 450, 862, 640, 52);
   ctx.font = "900 32px sans-serif";
-  ctx.fillText("今日も無事に帰れますように。", 450, 1085);
+  ctx.fillText("今日も無事に帰れますように。", 450, 1265);
   ctx.font = "700 24px sans-serif"; ctx.fillStyle = "#8A6A5B";
-  ctx.fillText("社畜みくじ SHACHIKU MIKUJI", 450, 1135);
+  ctx.fillText("社畜みくじ SHACHIKU MIKUJI", 450, 1315);
+  window._catY = Math.min(oracleEndY + 6, 1040);
   const img = new Image();
   img.onload = ()=>{
-    ctx.drawImage(img, 330, 905, 240, 150);
+    ctx.drawImage(img, 330, window._catY || 950, 240, 150);
     const url = c.toDataURL("image/png");
     $("saveImg").src = url;
     $("saveOverlay").classList.add("show");
