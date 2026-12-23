@@ -151,6 +151,9 @@
   .save-card .hint{font-size:13px; color:var(--brown-soft); font-weight:700;}
   .save-card button{font-family:inherit; font-weight:900; font-size:15px; padding:12px 20px; border-radius:999px; border:2px solid #F3C6C6; background:#fff; color:var(--brown); cursor:pointer; margin:10px 4px 2px;}
   .save-card button.primary{background:var(--coral,#E05240); border-color:var(--coral,#E05240); color:#fff;}
+
+  .shared-banner{display:none; text-align:center; background:#FFF3E0; border:2px dashed #E8A87C; color:#8A5A3B; font-weight:900; border-radius:16px; padding:12px 16px; margin:0 auto 16px; max-width:640px; line-height:1.6;}
+  .shared-banner.show{display:block;}
 </style>
 </head>
 <body>
@@ -169,6 +172,7 @@
 
   <!-- RESULT -->
   <section class="result" id="result">
+    <div class="shared-banner" id="sharedBanner">🐾 友達の抽選結果です<br>あなたも今日の運勢を引いてみよう！</div>
     <div class="card">
       <div class="stamp">社畜みくじ</div>
       <div class="card-head">
@@ -297,6 +301,24 @@ const WEEKDAY_BONUS = {
   0:"🏠 休日出勤回避運：今日は休む日です。仕事のことは忘れましょう。",
   6:"🏠 休日出勤回避運：今日は休む日です。仕事のことは忘れましょう。"
 };
+/* ===== seasonal bonus (takes precedence over the weekday banner) ===== */
+const SEASONAL_BONUS = {
+  "12-24":"🎄 クリスマスイブ運：今日の残業はサンタも見ています。定時退社が最高のプレゼント。",
+  "12-25":"🎄 クリスマス運：ケーキの分だけ、今日は自分を甘やかしてOKです。",
+  "12-28":"🧹 年末片付け運：デスクも受信トレイも、来年の自分に残さないのが吉。",
+  "12-29":"🎍 年末運：今年もよく働きました。あとは無事に年を越すだけです。",
+  "12-30":"🎍 年末運：今年もよく働きました。あとは無事に年を越すだけです。",
+  "12-31":"🎍 大晦日運：今年の社畜生活、お疲れさまでした。来年こそ定時退社。",
+  "01-01":"🎍 新年運：あけましておめでとうございます。今年こそ、定時退社。",
+  "01-02":"🎍 新年運：お正月は休むためにあります。仕事のことは忘れましょう。",
+  "01-03":"🎍 新年運：お正月は休むためにあります。仕事のことは忘れましょう。",
+  "01-04":"🌱 仕事始め運：初日は出社しただけで満点です。無理せずいきましょう。"
+};
+function seasonalBonus(){
+  const d = new Date();
+  const key = String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  return SEASONAL_BONUS[key];
+}
 
 /* ===== today's shachiku type ===== */
 const TYPES_BY_FORTUNE = {
@@ -500,17 +522,56 @@ $("nativeShareBtn").addEventListener("click", async ()=>{
   if(f && navigator.canShare && navigator.canShare({files:[f]})){
     try{ await navigator.share({files:[f], text: shareText()}); }catch(e){}
   } else if(navigator.share){
-    try{ await navigator.share({text: shareText(), url: pageUrl()}); }catch(e){}
+    try{ await navigator.share({text: shareText(), url: resultUrl()}); }catch(e){}
   } else {
     const a=document.createElement("a"); a.download="shachiku-mikuji.png"; a.href=$("saveImg").src; a.click();
   }
 });
+
+/* ===== shareable result link: encode the whole result in the URL ===== */
+const TIER_KEYS = ["good","normal","bad"];
+function encodeResult(r){
+  const cats = r.cats.map(c=>{
+    const ci = DATA.categories.findIndex(x=>x.name===c.name);
+    const ti = Math.max(0, TIER_KEYS.indexOf(c.tier));
+    const li = Math.max(0, DATA.categories[ci].tiers[c.tier].indexOf(c.line));
+    return [ci, ti, li, c.stars];
+  });
+  const data = [
+    DATA.overallFortunes.findIndex(f=>f.id===r.fortune.id), r.no,
+    Math.max(0,(TYPES_BY_FORTUNE[r.fortune.id]||[]).findIndex(t=>t[0]===r.type[0])),
+    DATA.oracles.indexOf(r.oracle), DATA.luckyItems.indexOf(r.lucky), DATA.actions.indexOf(r.action),
+    r.hidden ? DATA.hiddenFortunes.findIndex(h=>h.name===r.hidden.name) : -1,
+    cats
+  ];
+  return btoa(JSON.stringify(data)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeResult(code){
+  try{
+    const data = JSON.parse(atob(code.replace(/-/g,"+").replace(/_/g,"/")));
+    const fortune = DATA.overallFortunes[data[0]]; if(!fortune) return null;
+    const types = TYPES_BY_FORTUNE[fortune.id] || TYPES_BY_FORTUNE["kichi"];
+    return {
+      fortune, no: data[1], type: types[data[2]] || types[0],
+      oracle: DATA.oracles[data[3]], lucky: DATA.luckyItems[data[4]], action: DATA.actions[data[5]],
+      hidden: data[6] >= 0 ? DATA.hiddenFortunes[data[6]] : null,
+      cats: data[7].map(([ci,ti,li,stars])=>{
+        const c = DATA.categories[ci], tier = TIER_KEYS[ti] || "normal";
+        return { name:c.name, tier, line:c.tiers[tier][li] || c.tiers[tier][0], stars };
+      })
+    };
+  }catch(e){ return null; }
+}
+function resultUrl(){
+  const base = pageUrl(); if(!base || !lastResult) return base;
+  return base + "?r=" + encodeResult(lastResult);
+}
 function pageUrl(){
   return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : "";
 }
 function shareText(){
   const r = lastResult; if(!r) return "";
-  const url = pageUrl();
+  const url = resultUrl();
   return "今日の社畜みくじは「" + r.fortune.name + "」" + (MEME_TITLES[r.fortune.id]||"") +
     "／今日の社畜タイプは「" + r.type[0] + "」でした🐾 今日も無事に帰れますように。" +
     (url ? "\n" + url : "");
@@ -519,10 +580,22 @@ $("lineBtn").addEventListener("click", ()=>{
   window.open("https://line.me/R/msg/text/?" + encodeURIComponent(shareText()), "_blank");
 });
 $("xBtn").addEventListener("click", ()=>{
-  const url = pageUrl();
+  const url = resultUrl();
   window.open("https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText().replace(url,"").trim()) +
     (url ? "&url=" + encodeURIComponent(url) : ""), "_blank");
 });
+
+/* open a shared result link (?r=...) */
+(function(){
+  const code = new URLSearchParams(location.search).get("r");
+  if(!code) return;
+  const r = decodeResult(code); if(!r) return;
+  render(r);
+  $("sharedBanner").classList.add("show");
+  $("againBtn").innerHTML = "🐾 自分も引いてみる<span class=\"btn-sub\">今日のあなたの運勢は？</span>";
+  $("home").style.display = "none";
+  $("result").classList.add("show");
+})();
 
 /* falling sakura petals */
 for(let i=0;i<16;i++){
